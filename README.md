@@ -1,4 +1,4 @@
-# Elastic-soc-lab
+
 # SECURITY INCIDENT REPORT (NIST SP 800-61)
 
 ## 1. Executive Summary
