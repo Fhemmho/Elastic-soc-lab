@@ -1,0 +1,52 @@
+# Enterprise SIEM & EDR Detection Lab (Elastic Security + Elastic Defend)
+
+**Author:** Oluwafemi Osasona ([GitHub](https://github.com) | [LinkedIn](https://linkedin.com))  
+**Focus:** Tier-2 SOC Incident Investigation, Detection Engineering (EQL/KQL), Threat Intelligence Enrichment & NIST SP 800-61 Reporting
+
+---
+
+### Lab Architecture
+
+```mermaid
+flowchart LR
+    A[Ubuntu Endpoint<br/>Elastic Agent + Defend<br/>rsyslog + sshd] -->|Endpoint & Auth Telemetry| B[(Elasticsearch SIEM<br/>Data Streams)]
+    C[abuse.ch Feeds<br/>URLhaus / ThreatFox / MalwareBazaar] -->|Threat Intel IOCs| B
+    B --> D[Kibana Security Engine<br/>Prebuilt & Tuned EQL/KQL Rules]
+    D -->|Alert Triage & Visual Analyzer| E[Tier-2 Investigation<br/>VirusTotal OSINT + MITRE ATT&CK]
+    E --> F[NIST SP 800-61<br/>Containment, Eradication & Report]
+```
+
+#### Stack Components
+- **SIEM & Analytics:** Elasticsearch & Kibana (`Security`, `Discover`, `Visual Event Analyzer`)
+- **Endpoint Telemetry & EDR:** Fleet Server, Elastic Agent, **Elastic Defend** (process, file, network telemetry), and **System Integration** (`/var/log/auth.log` via `rsyslog`)
+- **Threat Intelligence:** Automated **`abuse.ch`** integration (`ti_abusech*`) + manual OSINT pivoting via **VirusTotal** (ASN/RDAP, Relations, Community)
+
+---
+
+### Completed Incident Investigations (NIST SP 800-61)
+
+| Incident ID | Scenario | MITRE ATT&CK® | Investigation & Engineering Summary | Report |
+| :--- | :--- | :--- | :--- | :--- |
+| `INC-2026-1203-001` | **Outbound C2 IP Threat Intel Match** | `T1071.001` (Web Protocols) | Correlated outbound traffic to `96.30.205.84`, traced process lineage in Visual Analyzer, enriched `AS20473` (Vultr) & associated samples via VirusTotal, and documented containment. | [View Report](incident-reports/INC-2026-1203-001-C2-IP-Match-T1071.md) |
+| `INC-2026-1203-002` | **Linux Scheduled Cron Persistence** | `T1053.003` (Cron) | Investigated unauthorized `/var/spool/cron/crontabs/fhemmho` modification via `/usr/bin/crontab`, extracted 5 Ws timeline, eradicated persistence (`crontab -r`), and verified recovery. | [View Report](incident-reports/INC-2026-1203-002-Cron-Persistence-T1053.md) |
+| `INC-2026-1206-003` | **Linux SSH Brute-Force Attack** | `T1110` (Brute Force) | Resolved Ubuntu 24.04 `rsyslog` auth telemetry gaps, calibrated EQL sequence threshold (`runs = 5` within `30s`), analyzed failed `sshd` login bursts, and documented hardening controls. | [View Report](incident-reports/INC-2026-1206-003-SSH-Brute-Force-T1110.md) |
+
+---
+
+### Detection Engineering & Custom Rules
+- **[Linux SSH Brute Force Attempt (Tuned EQL)](detection-rules/linux-ssh-brute-force-eql.md):** Calibrated sequence correlation (`with runs = 5`, `maxspan = 30s`) and removed internal CIDR exclusions to detect external brute force and internal lateral movement.
+
+---
+
+### Repository Structure
+```text
+elastic-soc-lab/
+├── README.md
+├── incident-reports/
+│   ├── INC-2026-1203-001-C2-IP-Match-T1071.md
+│   ├── INC-2026-1203-002-Cron-Persistence-T1053.md
+│   └── INC-2026-1206-003-SSH-Brute-Force-T1110.md
+├── detection-rules/
+│   └── linux-ssh-brute-force-eql.md
+└── screenshots/
+```
